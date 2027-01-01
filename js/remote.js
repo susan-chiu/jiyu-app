@@ -9,7 +9,7 @@ const clean = t => String(t ?? '').replace(/[<>&"'`]/g, c => ({'<':'＜','>':'�
 const ms = t => Date.parse(t), cut = d => (d || '').replace(/^高雄市/, '');
 const ok = r => { if (r.error) throw r.error; return r.data; };
 const rpc = async (f, a) => ok(await sb.rpc(f, a));
-JY.why = e => { const m = e?.message || ''; if (/[\u4e00-\u9fff]/.test(m)) return m; if (/fetch|network|load failed/i.test(m)) return '網路不穩，再試一次'; if (/expired|invalid.*(otp|token)|otp/i.test(m)) return '驗證碼不對或過期了'; if (/not authorized|error sending/i.test(m)) return '技遇還沒開放登入，先逛逛吧'; if (/rate|too many|seconds/i.test(m)) return '試太多次了，等一下再來'; if (e?.code === '23505') return '這個已經有了'; if (e?.code === '23514') return '這個內容不能送出'; return '沒有成功，再試一次'; };
+JY.why = e => { const m = e?.message || ''; if (/[\u4e00-\u9fff]/.test(m)) return m; if (/policy "active/.test(m)) return '你的帳號暫停使用中，有問題請聯絡技遇'; if (/fetch|network|load failed/i.test(m)) return '網路不穩，再試一次'; if (/expired|invalid.*(otp|token)|otp/i.test(m)) return '驗證碼不對或過期了'; if (/not authorized|error sending/i.test(m)) return '技遇還沒開放登入，先逛逛吧'; if (/rate|too many|seconds/i.test(m)) return '試太多次了，等一下再來'; if (e?.code === '23505') return '這個已經有了'; if (e?.code === '23514') return '這個內容不能送出'; return '沒有成功，再試一次'; };
 const photo = path => path ? `${JY_CONFIG.url}/storage/v1/object/public/photos/${path.split('/').map(encodeURIComponent).join('/')}` : null;
 const upload = async (bucket, data) => { const b = await (await fetch(data)).blob(), path = `${uid}/${crypto.randomUUID()}.jpg`; ok(await sb.storage.from(bucket).upload(path, b, {contentType:'image/jpeg'})); return path; };
 
