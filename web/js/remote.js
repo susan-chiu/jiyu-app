@@ -138,16 +138,23 @@ const ui = JY.ui, esc = JY.esc;
 JY.views.join = () => {
   const d = s.draft, p = d && JY.person(d.person), j = ui.join || (ui.join = {step:uid && !s.me.joined ? 2 : 0, ok:false, mail:''});
   const head = p && !p.gone ? `紙條要署名，<br>${p.name}才找得到你` : '登入技遇';
-  if (j.step === 0) return `${JY.top(p ? 'write' : 'home')}<main><form class="pad" data-form="mail"><h1 class="big">${head}</h1><label class="f">你的信箱<input class="in" id="mail" type="email" inputmode="email" autocomplete="email" required placeholder="我們會寄一組驗證碼" value="${esc(j.mail)}"></label><label class="k"><input type="checkbox" id="adult" data-do="adult"${j.ok ? ' checked' : ''}>我滿 18 歲，也同意使用條款和隱私權政策</label>${j.warn ? '<p class="red" role="alert">要先勾選這一行才能登入。</p>' : ''}<button class="btn">寄驗證碼給我</button><p class="note">信箱只用來登入，別人看不到。</p><div class="links" style="justify-content:flex-start"><a class="link" href="#terms">使用條款</a><a class="link" href="#privacy">隱私權政策</a></div></form></main>`;
+  if (j.step === 0) return `${JY.top(p ? 'write' : 'home')}<main><form class="pad" data-form="mail"><h1 class="big">${head}</h1><label class="f">你的信箱<input class="in" id="mail" type="email" inputmode="email" autocomplete="email" required placeholder="我們會寄一組驗證碼" value="${esc(j.mail)}"></label><label class="k"><input type="checkbox" id="adult" data-do="adult"${j.ok ? ' checked' : ''}>我滿 18 歲，也同意使用條款和隱私權政策</label>${j.warn ? '<p class="red" role="alert">要先勾選這一行才能登入。</p>' : ''}<button class="btn">寄驗證碼給我</button><p class="note">信箱只用來登入，別人看不到。</p><div class="links" style="justify-content:flex-start"><a class="link" href="#terms">使用條款</a><a class="link" href="#privacy">隱私權政策</a><button type="button" class="link" data-do="bypass">商店審查員登入</button></div></form></main>`;
+  if (j.step === 3) return `<header class="top"><button class="icb" data-do="unlogin" aria-label="返回">${JY.icon('back')}</button><b></b><span></span></header><main><form class="pad" data-form="pass"><h1 class="big">商店審查員登入</h1><p>App Review sign-in. 一般使用者請返回，用信箱驗證碼登入。</p><label class="f">Email<input class="in" id="mail" type="email" autocomplete="username" required value="${esc(j.mail)}"></label><label class="f">Password<input class="in" id="pass" type="password" autocomplete="current-password" required></label><button class="btn">登入 Sign in</button></form></main>`;
   if (j.step === 1) return `<header class="top"><button class="icb" data-do="unlogin" aria-label="返回">${JY.icon('back')}</button><b></b><span></span></header><main><form class="pad" data-form="code"><h1 class="big">驗證碼寄出去了</h1><p>寄到 ${esc(j.mail)}，沒看到的話找一下垃圾信。</p><label class="f">信裡的數字<input class="in" id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required></label><button class="btn">登入</button></form></main>`;
   return `${JY.top('home')}<main><form class="pad" data-form="name"><h1 class="big">要怎麼叫你？</h1><label class="f">名字或暱稱<input class="in" id="myname" maxlength="8" autocomplete="nickname" placeholder="別人會看到這個名字"></label><p>信箱不會出現在公告上。</p><button class="btn">好了</button></form></main>`;
 };
+async function enter() {
+  const j = ui.join, keep = {teach:[...s.me.teach], learn:[...s.me.learn], area:s.me.area}; await refresh(); if (s.me.joined) { listen(); return JY.joined(); }
+  Object.assign(s.me, keep); j.step = 2; JY.app.draw(); document.getElementById('myname')?.focus();
+}
 JY.forms = {
+  // 只給商店審查員用的帳號有密碼，其他人都用驗證碼
+  async pass() { const {error} = await sb.auth.signInWithPassword({email:document.getElementById('mail').value.trim(), password:document.getElementById('pass').value}); if (error) throw /invalid login/i.test(error.message) ? Error('帳號或密碼不對') : error; await enter(); },
   async mail() { const j = ui.join; j.mail = document.getElementById('mail').value.trim(); if (!j.ok) { j.warn = true; return JY.app.draw(); } const {error} = await sb.auth.signInWithOtp({email:j.mail}); if (error) throw error; j.step = 1; JY.app.draw(); document.getElementById('code')?.focus(); },
-  async code() { const j = ui.join, {error} = await sb.auth.verifyOtp({email:j.mail, token:document.getElementById('code').value.trim(), type:'email'}); if (error) throw error; const keep = {teach:[...s.me.teach], learn:[...s.me.learn], area:s.me.area}; await refresh(); if (s.me.joined) { listen(); return JY.joined(); } Object.assign(s.me, keep); j.step = 2; JY.app.draw(); document.getElementById('myname')?.focus(); }
+  async code() { const j = ui.join, {error} = await sb.auth.verifyOtp({email:j.mail, token:document.getElementById('code').value.trim(), type:'email'}); if (error) throw error; await enter(); }
 };
 document.addEventListener('input', e => { if (e.target.id === 'mail' && ui.join) ui.join.mail = e.target.value; });
-JY.act = {logout: async () => { await out(); JY.app.go('start', true); }};
+JY.act = {bypass: () => { ui.join.step = 3; JY.app.draw(); }, logout: async () => { await out(); JY.app.go('start', true); }};
 
 // 有新通知就更新。連不上即時通道時，每 25 秒看一次
 let ch = null;
