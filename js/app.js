@@ -141,12 +141,14 @@ const PAPER = {yellow:'#FFE9AE', blue:'#D3E2F6', pink:'#FFDCD0', white:'#FFFFFF'
 async function poster(id) {
   const p = db.s.posts.find(x => x.id === id); if (!p) return; const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 1080; c.height = 1920;
   const all = p.title + p.teach + p.learn + db.s.me.name + '想換教我撕一張跟在技遇找週三四五六日晚早上下午'; try { await document.fonts.load('400 90px Iansui', all); } catch {}
-  const hand = n => `400 ${n}px Iansui,"Noto Sans TC",sans-serif`, img = new Image(), src = p.pic || 'img/' + (JY.SKILLPIC[p.teach] || 'together') + '.jpg';
-  await new Promise(r => { img.onload = img.onerror = r; img.src = src; });
+  const hand = n => `400 ${n}px Iansui,"Noto Sans TC",sans-serif`, own = 'img/' + (JY.SKILLPIC[p.teach] || 'together') + '.jpg';
+  // 別的網域的照片要這樣要，不然畫上去之後圖存不出來。加 ?share 是避開畫面上已經存著的那一份
+  const load = src => new Promise(r => { const i = new Image(), far = /^https?:/.test(src); if (far) i.crossOrigin = 'anonymous'; i.onload = () => r(i); i.onerror = () => r(null); i.src = far ? src + (src.includes('?') ? '&' : '?') + 'share' : src; });
+  const img = p.pic && await load(p.pic) || await load(own);
   x.fillStyle = '#E6E9EE'; x.fillRect(0, 0, 1080, 1920); x.fillStyle = PAPER[p.paper]; x.fillRect(70, 170, 940, 1130);
   x.fillStyle = '#1E2A47'; x.textBaseline = 'top'; x.font = hand(96); let y = 232;
   for (const part of p.title.split('\n')) { let l = ''; for (const ch of part) { if (x.measureText(l + ch).width > 800) { x.fillText(l, 130, y); y += 120; l = ''; } l += ch; } x.fillText(l, 130, y); y += 120; }
-  const top = y + 24, h = 1150 - top; if (img.width) { const k = Math.max(940 / img.width, h / img.height), sw = 940 / k, sh = h / k; x.drawImage(img, (img.width - sw) / 2, Math.min((img.height - sh) * .3, img.height - sh), sw, sh, 70, top, 940, h); }
+  const top = y + 24, h = 1150 - top; if (img) { const k = Math.max(940 / img.width, h / img.height), sw = 940 / k, sh = h / k; x.drawImage(img, (img.width - sw) / 2, Math.min((img.height - sh) * .3, img.height - sh), sw, sh, 70, top, 940, h); }
   x.font = hand(78); x.fillText('想換：' + (p.learn === '什麼都可以' ? '什麼都可以' : '教我' + p.learn), 130, 1182);
   const n = p.parts.length, w = 940 / n; x.font = hand(54);
   p.parts.forEach((k, i) => { const gone = p.taken?.[k]; x.fillStyle = PAPER[p.paper]; x.fillRect(70 + i * w, 1300, w, gone ? 34 : 320); if (!gone) { x.fillStyle = '#1E2A47'; [...JY.PARTS[k][2]].forEach((ch, j) => x.fillText(ch, 70 + i * w + w / 2 - 27, 1326 + j * 62)); } });
