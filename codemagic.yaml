@@ -64,7 +64,7 @@ workflows:
       vars:
         XCODE_PROJECT: ios/App/App.xcodeproj
         XCODE_SCHEME: App
-        APP_STORE_APPLE_ID: "none"   # App Store Connect 建好技遇後，換成那串數字
+        APP_STORE_APPLE_ID: "6855007399"   # 技遇在 App Store Connect 的 ID，build 號自動接續
         JIYU_PUSH_IOS: "0"   # 後端和蘋果通知金鑰都好了再改成 "1"
     scripts:
       - name: 安裝套件並同步
