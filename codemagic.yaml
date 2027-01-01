@@ -1,0 +1,99 @@
+# 技遇 — Codemagic 打包設定（和謎匣、技遇同一套）
+# 沒有自動觸發：到 Codemagic 按 Start new build 才會跑，不會偷用免費分鐘數。
+workflows:
+  android-release:
+    name: 技遇 Android（AAB）
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    cache:
+      cache_paths:
+        - $HOME/.npm
+    environment:
+      android_signing:
+        - "C7:1D:28:77:9B:FE:74:06:81:9C:F5:92:89:E0:B6:9B:B0:85:66:B4:BE:84:7A:D8:7A:A6:F4:36:BB:90:A4:66"  # 共用謎匣的上傳金鑰（Codemagic 裡已經有）
+      java: 21
+      node: 22
+      vars:
+        VERSION_NAME: 1.0.0
+        VERSION_CODE_OFFSET: 0   # 手動上傳過更大的 versionCode 時才需要改
+    scripts:
+      - name: 安裝套件並同步
+        script: |
+          npm ci
+          node scripts/build.mjs && npx cap sync android
+      - name: SDK 路徑與簽章
+        script: |
+          echo "sdk.dir=$ANDROID_SDK_ROOT" > android/local.properties
+          cat > android/keystore.properties <<PROPS
+          storeFile=$CM_KEYSTORE_PATH
+          storePassword=$CM_KEYSTORE_PASSWORD
+          keyAlias=$CM_KEY_ALIAS
+          keyPassword=$CM_KEY_PASSWORD
+          PROPS
+      - name: 建置 AAB
+        script: |
+          cd android && chmod +x gradlew
+          ./gradlew bundleRelease -PversionCode=$((BUILD_NUMBER + VERSION_CODE_OFFSET)) -PversionName=$VERSION_NAME
+      - name: 檢查 AAB
+        script: |
+          AAB=android/app/build/outputs/bundle/release/app-release.aab
+          unzip -l $AAB | grep -q "base/assets/public/index.html" && echo "✓ 內容已打包" || { echo "✗ 內容沒有打包進去"; exit 1; }
+          jarsigner -verify $AAB | grep -q "jar verified" && echo "✓ 已簽章" || { echo "✗ 沒有簽章"; exit 1; }
+    artifacts:
+      - android/app/build/outputs/bundle/release/*.aab
+    publishing:
+      email:
+        recipients:
+          - yskyskygirl19830613@gmail.com
+
+  ios-release:
+    name: 技遇 iOS（TestFlight）
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    cache:
+      cache_paths:
+        - $HOME/.npm
+    integrations:
+      app_store_connect: subverse_asc   # 沿用同一個 Apple 帳號的金鑰
+    environment:
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.susanchiu.jiyu
+      xcode: 26.6   # 釘住版本：會考練習 APP 用 Xcode 27.2 建出來一啟動就當機
+      node: 22
+      vars:
+        XCODE_PROJECT: ios/App/App.xcodeproj
+        XCODE_SCHEME: App
+        APP_STORE_APPLE_ID: "none"   # App Store Connect 建好技遇後，換成那串數字
+        JIYU_PUSH_IOS: "0"   # 後端和蘋果通知金鑰都好了再改成 "1"
+    scripts:
+      - name: 安裝套件並同步
+        script: |
+          npm ci
+          node scripts/build.mjs && npx cap sync ios
+      - name: 套用簽章
+        script: xcode-project use-profiles
+      - name: 設定 build 號
+        script: |
+          NEXT=$BUILD_NUMBER
+          if [ "$APP_STORE_APPLE_ID" != "none" ]; then
+            LATEST=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID" || echo 0)
+            NEXT=$((${LATEST:-0} + 1))
+          fi
+          sed -i '' "s/CURRENT_PROJECT_VERSION = [0-9]*;/CURRENT_PROJECT_VERSION = $NEXT;/g" "$XCODE_PROJECT/project.pbxproj"
+      - name: 檢查專案檔
+        script: plutil -lint ios/App/App/PrivacyInfo.xcprivacy ios/App/App/Info.plist ios/App/App/App.entitlements "$XCODE_PROJECT/project.pbxproj"
+      - name: 建置 IPA
+        script: |
+          xcode-project build-ipa --project "$XCODE_PROJECT" --scheme "$XCODE_SCHEME" \
+            || (grep -h -B2 -A6 error: /tmp/xcodebuild_logs/*.log | head -80; tail -25 /tmp/xcodebuild_logs/*.log; exit 1)
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      email:
+        recipients:
+          - yskyskygirl19830613@gmail.com
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: false   # 只給內部測試群組，不送外部測試審查

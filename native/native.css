@@ -1,0 +1,5 @@
+/* 手機 App 專屬。Android 舊版瀏覽器元件讀不到瀏海大小，由 Capacitor 補上 */
+:root{--top:max(14px,var(--safe-area-inset-top,env(safe-area-inset-top,0px)));--bottom:max(14px,var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)))}
+html,body{overscroll-behavior:none}
+body{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+input,textarea,.msgs,#msgs,#tellme,.quotebox,.rules{-webkit-user-select:text;user-select:text}

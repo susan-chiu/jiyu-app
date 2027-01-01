@@ -1,0 +1,13 @@
+{
+  "appId": "com.susanchiu.jiyu",
+  "appName": "技遇",
+  "webDir": "www",
+  "backgroundColor": "#ffffff",
+  "ios": { "contentInset": "never", "scheme": "App", "allowsLinkPreview": false },
+  "android": { "allowMixedContent": false, "webContentsDebuggingEnabled": false },
+  "plugins": {
+    "SplashScreen": { "launchShowDuration": 4000, "launchAutoHide": true, "backgroundColor": "#FFE9AE", "showSpinner": false },
+    "SystemBars": { "insetsHandling": "css", "style": "LIGHT" },
+    "PushNotifications": { "presentationOptions": [] }
+  }
+}

@@ -1,0 +1,12 @@
+node_modules/
+www/
+build/
+# 金鑰與簽章一律不進版控
+*.jks
+*.keystore
+*.p8
+*.p12
+*.mobileprovision
+keystore.properties
+local.properties
+*service-account*.json

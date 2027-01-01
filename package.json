@@ -1,0 +1,30 @@
+{
+  "name": "jiyu-mobile",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "pull": "bash scripts/pull_web.sh",
+    "build": "node scripts/build.mjs",
+    "sync": "node scripts/build.mjs && npx cap sync",
+    "test": "node scripts/build.mjs && node tests/native.mjs"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.7.2",
+    "@capacitor/app": "^8.1.3",
+    "@capacitor/browser": "^8.0.6",
+    "@capacitor/core": "^8.7.2",
+    "@capacitor/filesystem": "^8.1.7",
+    "@capacitor/haptics": "^8.0.3",
+    "@capacitor/ios": "^8.7.2",
+    "@capacitor/keyboard": "^8.0.7",
+    "@capacitor/preferences": "^8.0.2",
+    "@capacitor/push-notifications": "^8.1.4",
+    "@capacitor/share": "^8.0.4",
+    "@capacitor/splash-screen": "^8.0.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.7.2",
+    "@fontsource/iansui": "^6.0.1",
+    "esbuild": "^0.28.2"
+  }
+}
