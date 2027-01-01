@@ -4,7 +4,7 @@
 const KEY = 'jiyu-v1';
 const fresh = () => ({v:1, seen:false, me:{name:'', area:'', joined:false, teach:[], learn:[], certs:{}, hours:0}, draft:null,
   swaps:[], chats:{}, posts:[], notes:[], said:[], inbox:[], wishes:[], blocked:[], later:[],
-  prefs:{ask:true, tear:true, before:true, wish:true}, seq:1});
+  prefs:{ask:true, tear:true, chat:true, before:true, wish:true, mail:true}, seq:1});
 let s;
 try { const raw = JSON.parse(localStorage.getItem(KEY)); s = raw && raw.v === 1 ? Object.assign(fresh(), raw) : fresh(); } catch (e) { s = fresh(); }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(s)); return true; } catch (e) { return false; } };

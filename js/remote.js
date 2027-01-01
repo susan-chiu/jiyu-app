@@ -79,12 +79,12 @@ function say(n) {
   const p = JY.person(n.from_user), w = s.swaps.find(x => x.id === n.swap_id), d = clean(n.detail), chat = w ? 'chat-' + w.id : 'swaps', m = {
     tear:[`${p.name}撕了你的紙條`, `想用${d}跟你換`, 'swaps'], yes:[`${p.name}說好了`, w?.slot ? JY.when(w.slot) : '去看看', chat], no:[`${p.name}說這次不行`, '可以再約別的時間', 'swaps'], message:[`${p.name}傳訊息給你`, d, chat], propose:[`${p.name}想約時間`, w?.askSlot ? JY.when(w.askSlot.slot) : '去看看', 'swaps'],
     spot:[`${p.name}想約在這裡`, d, chat], spot_yes:[`${p.name}說好了`, '約在' + d, chat], spot_no:[`${p.name}想換個地方`, d + '不方便', chat], cancel:[`${p.name}取消了這堂`, d || '課還留著，可以再約', 'swaps'], no_show:[`${p.name}說你沒有到`, '一天內在聊天裡說明一下', chat], review:[`${p.name}留了一句話`, d, w?.owe ? 'review-' + w.id : 'me'],
-    wish:[`有人教${d}了`, `${p.name}剛貼了公告`, 'notice-' + n.from_user], before:['明天要上課', w?.slot ? `${JY.when(w.slot)}，跟${p.name}` : `跟${p.name}`, chat], expired:['這張紙條過期了', '對方沒有在時間前回覆，再約一次吧', 'home'], left:[`${d}離開技遇了`, '你們沒上完的課已經取消', 'swaps'], cert_official:[`${d}蓋章了`, '已認證', 'me'], cert_seen:[`${d}蓋章了`, '已看過證書', 'me'], paused:[`${d}的帳號暫停了`, '你們沒上完的課已經取消', 'swaps'], cert_rejected:[`${d}的證書要補一張`, s.redo?.[d] || '重新拍一張送出', 'me']}[n.kind];
+    wish:[`有人教${d}了`, `${p.name}剛貼了公告`, 'notice-' + n.from_user], before:['明天要上課', w?.slot ? `${JY.when(w.slot)}，跟${p.name}` : `跟${p.name}`, chat], expired:['這張紙條過期了', '對方沒有在時間前回覆，再約一次吧', 'home'], left:[`${d}離開技遇了`, '你們沒上完的課已經取消', 'swaps'], cert_official:[`${d}蓋章了`, '已認證', 'me'], cert_seen:[`${d}蓋章了`, '已看過證書', 'me'], staff_cert:['有證書等你審核', '到「我」打開審核後台', 'me'], staff_report:['有新的檢舉', '到「我」打開審核後台', 'me'], paused:[`${d}的帳號暫停了`, '你們沒上完的課已經取消', 'swaps'], cert_rejected:[`${d}的證書要補一張`, s.redo?.[d] || '重新拍一張送出', 'me']}[n.kind];
   return m && {id:n.id, person:n.from_user, title:m[0], sub:m[1], go:m[2], at:ms(n.created_at), read:!!n.read_at};
 }
 let going = null, again = false;
 const refresh = () => { if (going) { again = true; return going; } return going = (async () => { let r; do { again = false; r = await load() || r; } while (again); db.save(); return r; })().finally(() => going = null); };
-const sync = async () => { try { const n = await refresh(); JY.arrive?.({note:n}); } catch {} };
+const sync = async () => { try { const n = await refresh(); if (n) desk(); JY.arrive?.({note:n}); } catch {} };
 // 動作完一定重新抓，抓不到也不算動作失敗
 const then = async x => { const r = await x; await refresh().catch(() => {}); return r; };
 
@@ -131,7 +131,7 @@ Object.assign(db, {
   },
   async readAll() { const top = s.inbox[0]; if (uid && top) await sb.from('notifications').update({read_at:new Date().toISOString()}).is('read_at', null).lte('id', top.id); }
 });
-async function out() { await sb.auth.signOut({scope:'local'}).catch(() => {}); uid = null; lastMe = null; lastNote = 0; s.seen = false; s.draft = null; s.wishes = []; s.me = {name:'', area:'', joined:false, teach:[], learn:[], certs:{}, hours:0}; db.save(); await refresh().catch(() => {}); }
+async function out() { await JY.push?.stop().catch(() => {}); await sb.auth.signOut({scope:'local'}).catch(() => {}); uid = null; lastMe = null; lastNote = 0; s.seen = false; s.draft = null; s.wishes = []; s.me = {name:'', area:'', joined:false, teach:[], learn:[], certs:{}, hours:0}; db.save(); await refresh().catch(() => {}); }
 
 // 登入：寄驗證碼到信箱。Apple、Google 等開發者帳號設好再加
 const ui = JY.ui, esc = JY.esc;
@@ -151,9 +151,10 @@ JY.act = {logout: async () => { await out(); JY.app.go('start', true); }};
 
 // 有新通知就更新。連不上即時通道時，每 25 秒看一次
 let ch = null;
-function listen() { if (!uid) return; desk(); if (ch) sb.removeChannel(ch); ch = sb.channel('me-' + uid).on('postgres_changes', {event:'INSERT', schema:'public', table:'notifications', filter:'user_id=eq.' + uid}, sync).subscribe(); }
+function listen() { if (!uid) return; desk(); JY.push?.check().catch(() => {}); if (ch) sb.removeChannel(ch); ch = sb.channel('me-' + uid).on('postgres_changes', {event:'INSERT', schema:'public', table:'notifications', filter:'user_id=eq.' + uid}, sync).subscribe(); }
 setInterval(() => { if (!document.hidden) sync(); }, 25000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
 const desk = async () => { if (uid) try { const n = await rpc('staff_todo'); if (n !== JY.desk) { JY.desk = n; JY.app?.draw(); } } catch {} };
+JY.rpc = rpc; JY.sync = sync;
 JY.ready = refresh().then(listen);
 }
